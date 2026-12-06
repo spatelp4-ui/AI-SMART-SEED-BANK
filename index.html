@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#176b42">
+  <meta name="description" content="AI Smart Seed Bank - ભારતની ડિજિટલ બીજ બેંક">
+  <title>AI Smart Seed Bank</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <style>
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Arial,sans-serif;background:#eef5ed;color:#183c28}
+    header{background:#176b42;color:white;text-align:center;padding:22px 12px}
+    header h1{margin:0;font-size:24px}
+    header p{margin:8px 0 0}
+    .container{padding:14px;max-width:760px;margin:auto}
+    .card{background:white;padding:17px;margin:13px 0;border-radius:14px;box-shadow:0 2px 8px #0001}
+    button{background:#197448;color:white;border:0;border-radius:9px;padding:12px;margin:5px 0;width:100%;font-size:16px;cursor:pointer}
+    button.secondary{background:#e3efe6;color:#176b42}
+    input,select{width:100%;padding:12px;margin:7px 0;border:1px solid #bbb;border-radius:8px;font-size:16px;background:white}
+    .seed{border:1px solid #d4e6d6;padding:12px;border-radius:10px;margin:10px 0}
+    h2{color:#176b42;margin-top:0}
+    #reader{width:100%;max-width:400px;margin:auto}
+    #qrcode{margin:15px auto;width:max-content}
+    footer{text-align:center;padding:20px;color:#567}
+    .status{font-size:13px;color:#557;margin-top:8px}
+    .install{display:none;background:#f1c75b;color:#253b25;font-weight:bold}
+    .actions{display:flex;gap:8px;flex-wrap:wrap}
+    .actions button{flex:1;min-width:120px}
+  </style>
+</head>
+<body>
+<header>
+  <h1>🌱 AI SMART SEED BANK</h1>
+  <p>ભારતની ડિજિટલ બીજ બેંક</p>
+  <p>બીજ બચાવો • ખેતી બચાવો • ભવિષ્ય બચાવો</p>
+</header>
+<div class="container">
+  <div class="card">
+    <h2>🌾 મુખ્ય સુવિધાઓ</h2>
+    <button class="install" id="installBtn">📲 મોબાઇલમાં એપ ઇન્સ્ટોલ કરો</button>
+    <button onclick="showSeeds()">📚 બીજની માહિતી</button>
+    <button onclick="startQR()">📷 QR કોડ સ્કેન કરો</button>
+    <button onclick="showAdd()">➕ નવું બીજ ઉમેરો</button>
+    <button onclick="recommend()">🤖 બીજ માર્ગદર્શન</button>
+    <button onclick="makeQR()">🔳 બીજનો QR કોડ બનાવો</button>
+    <p class="status" id="appStatus">એપ સ્થિતિ તપાસી રહ્યા છીએ...</p>
+  </div>
+  <div class="card">
+    <h2>📷 QR Scanner</h2>
+    <div id="reader"></div>
+    <p id="scanResult">QR કોડ સ્કેન કરવા બટન દબાવો.</p>
+    <button class="secondary" onclick="stopQR()">સ્કેન બંધ કરો</button>
+  </div>
+  <div class="card" id="content">
+    <h2>🌱 સ્વાગત છે!</h2>
+    <p>તમારી સ્માર્ટ બીજ બેંકમાં આપનું સ્વાગત છે.</p>
+    <p>ઉપરની સુવિધાઓમાંથી પસંદ કરો.</p>
+  </div>
+</div>
+<footer>AI SMART SEED BANK © 2026</footer>
+
+<script src="https://unpkg.com/html5-qrcode"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+"use strict";
+const starterSeeds = [
+ {id:"SEED001",name:"ઘઉં",season:"રવિ",soil:"મધ્યમ કાળી",water:"મધ્યમ",info:"રવિ પાક"},
+ {id:"SEED002",name:"ચોખા",season:"ખરીફ",soil:"પાણી રોકાય તેવી",water:"વધુ",info:"ડાંગર"},
+ {id:"SEED003",name:"બાજરી",season:"ખરીફ",soil:"રેતાળ ગોરાડુ",water:"ઓછું",info:"દેશી બાજરી"},
+ {id:"SEED004",name:"મગ",season:"ખરીફ",soil:"ગોરાડુ",water:"ઓછું",info:"કઠોળ પાક"},
+ {id:"SEED005",name:"ચણા",season:"રવિ",soil:"મધ્યમ કાળી",water:"ઓછું",info:"રવિ કઠોળ"},
+ {id:"SEED006",name:"મગફળી",season:"ખરીફ",soil:"રેતાળ ગોરાડુ",water:"મધ્યમ",info:"તેલિબિયાં પાક"}
+];
+let seeds = loadSeeds();
+let scanner = null;
+let deferredInstallPrompt = null;
+
+function loadSeeds(){
+ try {
+   const saved = JSON.parse(localStorage.getItem("seeds"));
+   return Array.isArray(saved) ? saved : starterSeeds;
+ } catch(e) { return starterSeeds; }
+}
+function save(){ localStorage.setItem("seeds", JSON.stringify(seeds)); }
+function esc(v){
+ return String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function showSeeds(){
+ let html="<h2>📚 બીજની માહિતી</h2>";
+ if(!seeds.length) html+="<p>હજુ કોઈ બીજ ઉમેરાયું નથી.</p>";
+ seeds.forEach(s=>{
+  html+=`<div class="seed"><h3>🌱 ${esc(s.name)}</h3>
+  <p>બીજ ID: ${esc(s.id)}</p><p>ઋતુ: ${esc(s.season)}</p>
+  <p>જમીન: ${esc(s.soil)}</p><p>પાણી: ${esc(s.water)}</p>
+  <p>${esc(s.info)}</p></div>`;
+ });
+ document.getElementById("content").innerHTML=html;
+}
+function showAdd(){
+ document.getElementById("content").innerHTML=`
+ <h2>➕ નવું બીજ ઉમેરો</h2>
+ <input id="sid" placeholder="બીજ ID (ઉદાહરણ SEED007)">
+ <input id="sname" placeholder="બીજનું નામ">
+ <select id="season"><option>ખરીફ</option><option>રવિ</option><option>ઉનાળો</option></select>
+ <input id="soil" placeholder="જમીનનો પ્રકાર">
+ <select id="water"><option>ઓછું</option><option>મધ્યમ</option><option>વધુ</option></select>
+ <input id="info" placeholder="બીજ વિશે માહિતી">
+ <button onclick="addSeed()">બીજ સેવ કરો</button>`;
+}
+function addSeed(){
+ const id=document.getElementById("sid").value.trim();
+ const name=document.getElementById("sname").value.trim();
+ if(!id || !name){alert("બીજ ID અને નામ લખો.");return;}
+ if(seeds.some(s=>String(s.id).toLowerCase()===id.toLowerCase())){alert("આ ID પહેલેથી છે.");return;}
+ seeds.push({id,name,season:document.getElementById("season").value,
+ soil:document.getElementById("soil").value.trim(),water:document.getElementById("water").value,
+ info:document.getElementById("info").value.trim()});
+ save(); alert("બીજ સફળતાપૂર્વક ઉમેરાયું!"); showSeeds();
+}
+async function startQR(){
+ if(!window.Html5Qrcode){alert("QR લાઇબ્રેરી લોડ થઈ નથી. ઇન્ટરનેટ તપાસો.");return;}
+ try{
+  if(!scanner) scanner=new Html5Qrcode("reader");
+  if(scanner.isScanning) return;
+  await scanner.start({facingMode:"environment"},{fps:10,qrbox:{width:230,height:230}},
+   decoded=>{document.getElementById("scanResult").innerText="સ્કેન: "+decoded;showQRSeed(decoded);stopQR();},()=>{});
+ }catch(e){alert("કેમેરા ચાલુ થયો નથી. HTTPS વેબસાઇટ ખોલો અને Camera Permission આપો.");}
+}
+async function stopQR(){
+ try{if(scanner && scanner.isScanning){await scanner.stop();}}catch(e){}
+}
+function showQRSeed(code){
+ const s=seeds.find(x=>String(x.id).toLowerCase()===String(code).trim().toLowerCase());
+ if(s) document.getElementById("content").innerHTML=`<h2>🌱 સ્કેન કરેલા બીજની માહિતી</h2>
+ <h3>${esc(s.name)}</h3><p>ID: ${esc(s.id)}</p><p>ઋતુ: ${esc(s.season)}</p>
+ <p>જમીન: ${esc(s.soil)}</p><p>પાણી: ${esc(s.water)}</p><p>${esc(s.info)}</p>`;
+ else alert("આ QR ID બીજ બેંકમાં મળ્યો નથી.");
+}
+function makeQR(){
+ let html='<h2>🔳 બીજનો QR કોડ બનાવો</h2><select id="qrSeed">';
+ seeds.forEach(s=>html+=`<option value="${esc(s.id)}">${esc(s.name)} (${esc(s.id)})</option>`);
+ html+='</select><button onclick="generateQR()">QR બનાવો</button><div id="qrcode"></div>';
+ document.getElementById("content").innerHTML=html;
+}
+function generateQR(){
+ if(!window.QRCode){alert("QR લાઇબ્રેરી લોડ થઈ નથી. ઇન્ટરનેટ તપાસો.");return;}
+ const id=document.getElementById("qrSeed").value;
+ document.getElementById("qrcode").innerHTML="";
+ new QRCode(document.getElementById("qrcode"),{text:id,width:200,height:200});
+}
+function recommend(){
+ document.getElementById("content").innerHTML=`<h2>🤖 બીજ માર્ગદર્શન</h2>
+ <p>ખેતરની માહિતી પસંદ કરો.</p>
+ <select id="rseason"><option>ખરીફ</option><option>રવિ</option><option>ઉનાળો</option></select>
+ <select id="rwater"><option>ઓછું</option><option>મધ્યમ</option><option>વધુ</option></select>
+ <button onclick="getRecommendation()">ભલામણ મેળવો</button><div id="result"></div>`;
+}
+function getRecommendation(){
+ const season=document.getElementById("rseason").value;
+ const water=document.getElementById("rwater").value;
+ const list=seeds.filter(s=>s.season===season && (water==="વધુ" || s.water===water || s.water==="ઓછું"));
+ document.getElementById("result").innerHTML="<h3>🌾 સંભવિત બીજ</h3>"+
+ (list.length?list.map(s=>`<p>🌱 ${esc(s.name)}</p>`).join(""):"<p>મેળ ખાતા બીજ મળ્યા નથી.</p>")+
+ "<p>આ પ્રાથમિક નિયમ આધારિત ભલામણ છે, પ્રમાણિત AI નિદાન નથી. સ્થાનિક કૃષિ નિષ્ણાતની સલાહ લો.</p>";
+}
+
+// PWA install prompt
+window.addEventListener("beforeinstallprompt", event=>{
+ event.preventDefault(); deferredInstallPrompt=event;
+ document.getElementById("installBtn").style.display="block";
+});
+document.getElementById("installBtn").addEventListener("click", async()=>{
+ if(!deferredInstallPrompt){alert("બ્રાઉઝરના મેનુમાં 'Add to Home screen' પસંદ કરો.");return;}
+ deferredInstallPrompt.prompt();
+ await deferredInstallPrompt.userChoice;
+ deferredInstallPrompt=null;
+ document.getElementById("installBtn").style.display="none";
+});
+window.addEventListener("appinstalled",()=>{
+ document.getElementById("appStatus").innerText="એપ સફળતાપૂર્વક ઇન્સ્ટોલ થઈ ગઈ છે.";
+});
+if("serviceWorker" in navigator && (location.protocol==="https:" || location.hostname==="localhost" || location.hostname==="127.0.0.1")){
+ window.addEventListener("load",()=>{
+  navigator.serviceWorker.register("./sw.js")
+   .then(()=>document.getElementById("appStatus").innerText="PWA તૈયાર છે. ઇન્સ્ટોલ માટે ઉપરનું બટન અથવા બ્રાઉઝર મેનુ વાપરો.")
+   .catch(()=>document.getElementById("appStatus").innerText="ઓફલાઇન સેવા નોંધાઈ શકી નથી.");
+ });
+} else {
+ document.getElementById("appStatus").innerText="ઇન્સ્ટોલ કરવા માટે HTTPS હોસ્ટિંગ જરૂરી છે.";
+}
+</script>
+</body>
+</html>

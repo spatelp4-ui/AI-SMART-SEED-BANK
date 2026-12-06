@@ -1,0 +1,27 @@
+{
+  "id": "./",
+  "name": "AI Smart Seed Bank",
+  "short_name": "Seed Bank",
+  "description": "ભારતની ડિજિટલ બીજ બેંક",
+  "lang": "gu",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#eef5ed",
+  "theme_color": "#176b42",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
